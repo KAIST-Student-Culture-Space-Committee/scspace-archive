@@ -30,6 +30,7 @@ import {
   getString,
   getTime,
   getWeekPeriod,
+  isHourAligned,
   takeAll,
   timeRangeCheck,
 } from '@scspace-server/common/utils';
@@ -549,6 +550,10 @@ export class ReservationPublicService {
   ): Promise<void> {
     if (!timeFrom || !timeTo) {
       throw new BadRequestException('timeFrom and timeTo are required');
+    }
+
+    if (!isHourAligned(timeFrom) || !isHourAligned(timeTo)) {
+      throw new BadRequestException('Reservation time must be on the hour');
     }
 
     if (!timeRangeCheck(timeFrom, timeTo)) {

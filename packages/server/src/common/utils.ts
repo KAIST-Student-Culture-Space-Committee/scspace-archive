@@ -5,6 +5,10 @@ export function timeRangeCheck(timeFrom: number, timeTo: number): boolean {
   return timeFrom < timeTo;
 }
 
+export function isHourAligned(time: number): boolean {
+  return time % 60 === 0;
+}
+
 export function takeOne<T>(name?: string): (array: T[]) => T {
   return (array: T[]) => {
     // 배열의 요소가 하나만 나왔는 지를 검증하는 함수
