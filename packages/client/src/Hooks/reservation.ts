@@ -100,10 +100,10 @@ export function useReservationAPI(param: {
                     if (_reservation[dT]) _reservation[dT].push(format({ d: d, hF: 0, hT: tT.getHours() }));
                 }
 
-                let _temp = new Date(tF);
-                _temp.setDate(_temp.getDate() + 1);
+                const _temp = new Date(tF.getFullYear(), tF.getMonth(), tF.getDate() + 1);
+                const lastDay = new Date(tT.getFullYear(), tT.getMonth(), tT.getDate());
 
-                while (_temp < tT) {
+                while (_temp < lastDay) {
                     const midKey = getDateString(getTime(_temp));
                     if (_reservation[midKey]) _reservation[midKey].push(format({ d, hF: 0, hT: 24 }));
                     _temp.setDate(_temp.getDate() + 1);

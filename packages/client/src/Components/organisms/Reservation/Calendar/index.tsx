@@ -213,7 +213,7 @@ export function CalendarView({ refetchCounter = 0, spaceId, dateFrom, dateTo }: 
                                     </GridItem>
                                 );
                             } else if (
-                                !slot || slot.hourFrom === 0 && slot.hourTo === 24 && i > 0
+                                !slot // || slot.hourFrom === 0 && slot.hourTo === 24 && i > 0
                                 // || dateReservation[date][i - 1] && dateReservation[date][i - 1].hourTo <= hour
                             ) {
                                 return (
