@@ -1,22 +1,23 @@
 # version: "3.8"
 services:
-  nginx:
-    image: nginx:alpine
-    container_name: scspace-nginx
+  caddy:
+    image: caddy:2
+    container_name: scspace-caddy
     restart: always
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     volumes:
-      - ./nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro
       - ${CERTBOT_PATH}/conf:/etc/letsencrypt:ro
       - ${CERTBOT_PATH}/www:/var/www/certbot:ro
-    environment:
-      - BASIC_URL=${BASIC_URL}
+      - caddy-data:/data
+      - caddy-config:/config
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command: >-
-      /bin/sh -c 'while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g "daemon off;"'
+      /bin/sh -c 'while :; do sleep 6h & wait $${!}; caddy reload --config /etc/caddy/Caddyfile --force; done & caddy run --config /etc/caddy/Caddyfile --adapter caddyfile'
     networks:
       - scspace_network
 
@@ -67,3 +68,5 @@ networks:
 volumes:
   mysql-data:
     driver: local
+  caddy-data:
+  caddy-config:

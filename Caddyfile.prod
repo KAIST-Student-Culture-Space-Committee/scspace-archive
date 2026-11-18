@@ -1,0 +1,56 @@
+# ---------- 스니펫 ----------
+
+# nginx http 블록의 client_max_body_size 10M (전 사이트 공통)
+(body_limit) {
+	request_body {
+		max_size 10MiB
+	}
+}
+
+# ---------- scspace.kws.sparcs.net ----------
+
+# HTTP: ACME 챌린지는 webroot에서, 나머지는 HTTPS로 리다이렉트
+http://scspace.kws.sparcs.net {
+	handle /.well-known/acme-challenge/* {
+		root * /var/www/certbot
+		file_server
+	}
+
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}
+
+https://scspace.kws.sparcs.net {
+	tls /etc/letsencrypt/live/scspace.kws.sparcs.net/fullchain.pem /etc/letsencrypt/live/scspace.kws.sparcs.net/privkey.pem
+	import body_limit
+
+	# Nest 백엔드
+	handle /api/* {
+		reverse_proxy 172.17.0.1:3001 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Next 프론트
+	handle {
+		reverse_proxy 172.17.0.1:3000 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
+
+# ---------- display.scspace.kws.sparcs.net (HTTP 전용, SSE) ----------
+
+http://display.scspace.kws.sparcs.net {
+	import body_limit
+
+	header X-Accel-Buffering no
+	header Cache-Control no-cache
+
+	reverse_proxy 172.17.0.1:3100 {
+		header_up X-Real-IP {remote_host}
+		header_down Content-Type text/event-stream
+		flush_interval -1
+	}
+}
