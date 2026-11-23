@@ -857,17 +857,17 @@ export class ReservationPublicService {
     if (matchReservation) {
       for (let i = 0; i < reservations.data.length; i++) {
         const reservationFromTime = Math.floor(reservations.data[i].timeFrom / (24 * 60));
-        const reservationToTime = Math.floor(reservations.data[i].timeTo / (24 * 60));
+        const reservationToTime = Math.floor((reservations.data[i].timeTo - 1) / (24 * 60));
 
         checkArray[reservationFromTime % 7] += 1;
         checkArray[reservationToTime % 7] += 1;
       }
       checkArray[Math.floor(timeFrom / (24 * 60)) % 7] += 1;
-      checkArray[Math.floor(timeTo / (24 * 60)) % 7] += 1;
+      checkArray[Math.floor((timeTo - 1) / (24 * 60)) % 7] += 1;
 
       let count: number = 0;
       for (let i = 0; i < 7; i++) {
-        if (checkArray[i] > 1) {
+        if (checkArray[i] > 0) {
           count += 1;
         }
       }
