@@ -13,6 +13,7 @@ import {
     UseInterceptors,
     UploadedFile,
     Logger,
+    ForbiddenException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { RentalService } from './rental.service';
@@ -29,9 +30,12 @@ import {
 import { IDataResponse, ISuccessResponse } from '@scspace-depot/types/common';
 import { ManagerGuard, MemberGuard, AdminGuard } from '../auth/jwt/jwt.guard';
 import { IUser } from '@scspace-depot/types/user';
+import { UserUtils } from '@scspace-depot/utils/user.utils';
 import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { publicStorage } from '@scspace-server/tools/file/file.storage';
+
+type AuthenticatedRequest = Request & { user: IUser };
 
 @Controller('rental')
 export class RentalController {
@@ -84,22 +88,35 @@ export class RentalController {
 
     // 특정 대여 조회
     @Get(':id')
-    // @UseGuards(UserGuard)
     @UseGuards(AuthGuard('jwt'))
     async getRentalById(
+        @Req() req: AuthenticatedRequest,
         @Param('id', ParseIntPipe) id: number
     ): Promise<IRentalAll> {
-        return await this.rentalService.getRentalById(id);
+        const rental = await this.rentalService.getRentalById(id);
+
+        // :id는 대여건(rental)의 id라 UserGuard(유저 id 비교)는 그대로 못 씀.
+        // 매니저거나 본인이 대여한 건일 때만 조회 허용.
+        if (!UserUtils.isManager(req.user.type) && rental.userId !== req.user.id) {
+            throw new ForbiddenException('본인의 대여 내역만 조회할 수 있습니다.');
+        }
+
+        return rental;
     }
 
     // 사용자별 대여 목록 조회
     @Get('user/:userId')
     @UseGuards(AuthGuard('jwt'))
     async getUserRentals(
+        @Req() req: AuthenticatedRequest,
         @Param('userId', ParseIntPipe) userId: number,
         @Query('onlyIndividual') onlyIndividual?: number,
         @Query('isActive') isActive?: string
     ): Promise<IRentalAll[]> {
+        if (!UserUtils.isManager(req.user.type) && userId !== req.user.id) {
+            throw new ForbiddenException('본인의 대여 목록만 조회할 수 있습니다.');
+        }
+
         const params: IUserRentalStatus = {
             userId,
             onlyIndividual : onlyIndividual ? onlyIndividual === 1 : false,

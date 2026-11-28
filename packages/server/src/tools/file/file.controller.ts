@@ -1,11 +1,12 @@
-import { BadRequestException, Body, Controller, Get, Logger, Post, Query, Res, UploadedFiles, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Logger, Post, Query, Res, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FilesInterceptor } from "@nestjs/platform-express";
 import { privateStorage, publicStorage } from "./file.storage";
 import { Response } from "express";
 import { FileService } from "./file.service";
 import { PRIVATE_FOLDER, PUBLIC_FOLDER } from "@scspace-depot/consts/file.const";
 import { IFileUploadPublicResponse, IFileUploadResponse } from "@scspace-depot/types/file";
-import { resolve } from "path";
+import { resolve, sep } from "path";
+import { AuthGuard } from "@nestjs/passport";
 
 @Controller("file")
 export class FileController {
@@ -14,6 +15,7 @@ export class FileController {
     ) { }
 
     @Post("upload")
+    @UseGuards(AuthGuard('jwt'))
     @UseInterceptors(FilesInterceptor('files', 25, { storage: privateStorage }))
     async uploaFile(
         @UploadedFiles() files: Array<Express.Multer.File>,
@@ -32,6 +34,7 @@ export class FileController {
     }
 
     @Post("upload/public")
+    @UseGuards(AuthGuard('jwt'))
     @UseInterceptors(FilesInterceptor('files', 25, { storage: publicStorage }))
     async uploadPublicFile(@UploadedFiles() files: Array<Express.Multer.File>): Promise<IFileUploadPublicResponse> {
         Logger.log(files);
@@ -54,7 +57,13 @@ export class FileController {
         @Query("displayName") dpName?: string,
         @Query("isPublic") isPublic?: boolean
     ) {
-        const filePath = resolve(isPublic ? PUBLIC_FOLDER : PRIVATE_FOLDER, file);
+        const baseDir = resolve(isPublic ? PUBLIC_FOLDER : PRIVATE_FOLDER);
+        const filePath = resolve(baseDir, file);
+
+        // filename에 ../ 등이 들어가 baseDir 밖으로 벗어나면 거부 (경로 조작 방지)
+        if (filePath !== baseDir && !filePath.startsWith(baseDir + sep)) {
+            throw new ForbiddenException('허용된 경로를 벗어난 요청입니다.');
+        }
 
         await this.fileService.fileExistValidator(filePath);
 
