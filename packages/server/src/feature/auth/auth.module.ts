@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt/jwt.strategy';
@@ -9,7 +9,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserModule } from 'src/feature/user/user.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { ReservationModule } from '../reservation/reservation.module';
-
+import { SESSION_TTL_SEC } from './auth.constants';
+import { SessionRefreshMiddleware } from './session-refresh.middleware';
 @Module({
   providers: [AuthService, JwtStrategy, ManagerGuard, UserGuard, DelegatorGuard, MemberGuard],
   imports: [
@@ -19,7 +20,7 @@ import { ReservationModule } from '../reservation/reservation.module';
       inject: [ConfigService],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_KEY'),
-        signOptions: { expiresIn: '1y' },
+        signOptions: { expiresIn: SESSION_TTL_SEC },
       }),
     }),
     UserModule,
@@ -29,4 +30,11 @@ import { ReservationModule } from '../reservation/reservation.module';
   controllers: [AuthController],
   exports: [ManagerGuard, UserGuard, DelegatorGuard, MemberGuard],
 })
-export class AuthModule { }
+export class AuthModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(SessionRefreshMiddleware)
+      .exclude({ path: 'auth/logout', method: RequestMethod.ALL })
+      .forRoutes('*');
+  }
+}

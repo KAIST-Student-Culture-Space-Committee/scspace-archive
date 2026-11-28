@@ -7,6 +7,7 @@ import { UserSSOType2025 } from '@scspace-depot/types/user/user.sso.type';
 import { UserAuthBinaryEnum } from '@scspace-depot/enums/user.enum';
 import { UserPublicService } from '../user/user.public.service';
 import { OrganizationPublicService } from '../organization/organization.public.service';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS, SESSION_TTL_SEC } from './auth.constants';
 
 @Injectable()
 export class AuthService {
@@ -88,7 +89,7 @@ export class AuthService {
       }
 
       const token = this.jwtService.sign(currentUser, {
-        expiresIn: '7d',
+        expiresIn: SESSION_TTL_SEC,
         issuer: 'scspace',
         subject: 'userInfo',
       });
@@ -118,19 +119,13 @@ export class AuthService {
       const createdUser = !user ? await this.userPublicService.insert(payload) : user;
       Logger.log('CREATED USER ' + JSON.stringify(user));
       const token = this.jwtService.sign(createdUser, {
-        expiresIn: '7d',
+        expiresIn: SESSION_TTL_SEC,
         issuer: 'scspace',
         subject: 'userInfo',
       });
       Logger.log('TOKEN ' + token);
 
-      res.cookie('scspacetoken', Buffer.from(token).toString('base64'), {
-        maxAge: 60 * 60 * 1000 * 24 * 7,
-        secure: true,
-        sameSite: 'none',
-        httpOnly: true,
-        path: '/',
-      });
+      res.cookie(AUTH_COOKIE_NAME, Buffer.from(token).toString('base64'), AUTH_COOKIE_OPTIONS);
 
       res.redirect(
         this.configService.get<string>('NEXT_PUBLIC_APP_URL') + '/',

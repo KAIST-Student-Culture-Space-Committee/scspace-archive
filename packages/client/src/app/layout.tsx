@@ -8,6 +8,7 @@ import ToasterComponent from "@scspace-client/Components/atoms/Toaster";
 import LayoutBox from "./padding";
 import MatchPredictionHeader from "@scspace-client/Components/organisms/Header/MatchPredictionHeader";
 import LoginRedirectHandler from "@scspace-client/Components/atoms/LoginRedirectHandler";
+import SessionExpiryHandler from "@scspace-client/Components/atoms/SessionExpiryHandler";
 
 export const metadata = {
   title: "KAIST SCSpace",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <Providers>
           <LoginRedirectHandler />
+          <SessionExpiryHandler />
           <ToasterComponent />
           <Grid
             width="100dvw"
