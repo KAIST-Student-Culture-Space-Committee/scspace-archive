@@ -2,8 +2,16 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { IUserCreate } from '@scspace-depot/types/user';
+import { IUser, IUserCreate } from '@scspace-depot/types/user';
+import { UserUtils } from '@scspace-depot/utils/user.utils';
 import { UserPublicService } from 'src/feature/user/user.public.service';
+import {
+  getClientIp,
+  isAdminIpEnforced,
+  isAllowedAdminIp,
+  removeAdminRoles,
+} from '@scspace-server/common/ip.utils';
+import { Request } from 'express';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -20,17 +28,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ]),
       secretOrKey: configService.get('JWT_KEY'),
       ignoreExpiration: false,
+      passReqToCallback: true,
     });
   }
 
-  async validate(payload: IUserCreate) {
+  async validate(req: Request, payload: IUserCreate) {
     try {
       const user = await this.userPublicService.fetchByStudentNumber(
         payload.studentNumber,
       );
 
       if (user) {
-        return user;
+        return this.restrictAdminByIp(req, user);
       } else {
         throw new UnauthorizedException('No User');
       }
@@ -38,6 +47,29 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       this.logger.error(`Error validating JWT: ${e}`);
       throw e;
     }
+  }
+
+  private restrictAdminByIp(req: Request, user: IUser): IUser {
+    if (!UserUtils.isManager(user.type)) {
+      return user;
+    }
+
+    const ip = getClientIp(req.socket?.remoteAddress, req.headers['x-real-ip']);
+
+    if (isAllowedAdminIp(ip)) {
+      return user;
+    }
+
+    const enforced = isAdminIpEnforced();
+    this.logger.warn(
+      `[admin-ip] ${enforced ? 'BLOCKED' : 'LOG-ONLY'} userId=${user.id} ip=${ip ?? 'unknown'} ${req.method} ${req.originalUrl}`,
+    );
+
+    if (!enforced) {
+      return user;
+    }
+
+    return { ...user, type: removeAdminRoles(user.type) };
   }
 
   private static extractJWT(req): string | null {
