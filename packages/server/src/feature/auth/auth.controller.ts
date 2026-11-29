@@ -12,6 +12,9 @@ import { Response, Request } from 'express';
 import { AuthService } from './auth.service';
 import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
+import { IUser } from '@scspace-depot/types/user';
+import { IVerificationResponse } from '@scspace-depot/types/auth/auth.type';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS } from './auth.constants';
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -33,13 +36,19 @@ export class AuthController {
 
     // 토큰이 만료되었거나 유효하지 않은 경우 쿠키 제거
     if (!verifyRes) {
-      res.clearCookie('scspacetoken', { path: '/' });
+      res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
     }
 
-    res.json({
+    const tokenExp = (verifyRes as (IUser & { exp?: number }) | null)?.exp;
+    const expiresAt: number | null =
+      res.locals.sessionExpiresAt ?? (tokenExp ? tokenExp * 1000 : null);
+
+    const body: IVerificationResponse = {
       isLogined: !!verifyRes,
       userInfo: verifyRes,
-    });
+      expiresAt,
+    };
+    res.json(body);
   }
 
   @Post('login')
@@ -51,16 +60,7 @@ export class AuthController {
     try {
       const token = await this.authService.login(state, code);
 
-      // 쿠키 설정
-      const cookieOptions = {
-        maxAge: 60 * 60 * 1000 * 24 * 7, // 7 days
-        secure: true,
-        sameSite: 'none' as const,
-        httpOnly: true,
-        path: '/',
-      };
-
-      res.cookie('scspacetoken', Buffer.from(token).toString('base64'), cookieOptions);
+      res.cookie(AUTH_COOKIE_NAME, Buffer.from(token).toString('base64'), AUTH_COOKIE_OPTIONS);
       res.redirect(this.configService.get<string>('NEXT_PUBLIC_APP_URL'));
     } catch (error) {
       Logger.error('Login failed:', error);
@@ -71,7 +71,7 @@ export class AuthController {
   @UseGuards(AuthGuard("jwt"))
   @Get('logout')
   async logout(@Res() res: Response): Promise<void> {
-    res.clearCookie('scspacetoken', {
+    res.clearCookie(AUTH_COOKIE_NAME, {
       path: '/',
       secure: true,
       sameSite: 'none',

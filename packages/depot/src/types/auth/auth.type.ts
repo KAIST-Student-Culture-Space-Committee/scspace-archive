@@ -37,4 +37,5 @@ export type ILoginInfoResponse = ILoginInfoSuccess | ILoginInfoError;
 export interface IVerificationResponse {
   isLogined: boolean;
   userInfo: IUser | null;
+  expiresAt: number | null;
 }

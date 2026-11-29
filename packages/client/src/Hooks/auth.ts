@@ -1,6 +1,6 @@
 "use client";
 
-import { useLinkPush, useQueryApi } from "@scspace-client/Hooks/api";
+import { baseUrl, useLinkPush, useQueryApi } from "@scspace-client/Hooks/api";
 import { IUser } from "@scspace-depot/types/user";
 import { IVerificationResponse } from "@scspace-depot/types/auth/auth.type";
 import { UserUtils } from "@scspace-depot/utils/user.utils";
@@ -10,6 +10,7 @@ export const useAuth = () => {
 
   const userInfo: IUser | null = data?.isLogined ? data.userInfo : null;
   const isLogined = !!userInfo;
+  const expiresAt = data?.isLogined ? data.expiresAt : null;
   const { linkPush } = useLinkPush();
 
   const isAdmin = isLogined && UserUtils.isAdmin(userInfo.type);
@@ -75,6 +76,7 @@ export const useAuth = () => {
     userInfo,
     isLogined,
     isLoading,
+    expiresAt,
     needLogin,
     needWorker,
     needManager,
@@ -91,9 +93,11 @@ export function useAuthAPI() {
   const { linkPush } = useLinkPush();
 
   function logout(refetch: () => void) {
-    fetch("/api/auth/logout", {
-      method: "GET"
-    }).then(() => {
+    fetch(`${baseUrl}/auth/logout`, {
+      method: "GET",
+      credentials: "include",
+      redirect: "manual",
+    }).finally(() => {
       linkPush('/');
       refetch();
     });
