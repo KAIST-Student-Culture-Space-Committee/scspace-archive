@@ -7,20 +7,54 @@ import { useAuth } from "@scspace-client/Hooks/auth";
 import { useQueryApi } from "@scspace-client/Hooks/api";
 import { useState } from "react";
 import { HiOutlineRefresh } from "react-icons/hi";
-import { dateUtils } from "@scspace-client/Hooks/utils";
 import TooltipComponent from "@scspace-client/Components/atoms/Tooptip";
 import SimplePagination from "@scspace-client/Components/molecules/page/SimplePagenation";
 import type { IDataResponse } from "@scspace-depot/types/common/common.type";
-import type { IAccessLogAll } from "@scspace-depot/types/accessLog";
+import type { IAccessLogAll, IAccessLogUser } from "@scspace-depot/types/accessLog";
 
 const PAGE_SIZE = 10;
+
+const METHOD_LABEL: Record<string, string> = {
+  GET: "조회",
+  POST: "등록",
+  PUT: "수정",
+  PATCH: "수정",
+  DELETE: "삭제",
+};
+
+// "홍길동 (20201234)". 사용자가 삭제된 경우 ID만 표시
+function formatUser(user: IAccessLogUser | null, id: number | null) {
+  if (user) return `${user.nameKr} (${user.studentNumber})`;
+  return id === null ? null : `ID ${id}`;
+}
+
+// "2026-12-02 3:32:12" (24시간제, 브라우저 시간대)
+function formatDateTime(ms: number) {
+  const d = new Date(ms);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const time = `${d.getHours()}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return `${date} ${time}`;
+}
+
+const PATH_LABEL: [RegExp, string][] = [
+  [/^\/api\/user/, "회원 정보"],
+  [/^\/api\/organization/, "단체 정보"],
+  [/^\/api\/reservation/, "예약 정보"],
+  [/^\/api\/rental/, "대여 정보"],
+  [/^\/api\/penalty/, "패널티 정보"],
+  [/^\/api\/match/, "승부예측 정보"],
+];
+
+function formatPath(path: string) {
+  return PATH_LABEL.find(([re]) => re.test(path))?.[1] ?? "기타";
+}
 
 export default function ManageAccessLog() {
   const { needAdmin, isAdmin, isLoading: isAuthLoading } = useAuth();
   needAdmin();
 
   const [page, setPage] = useState<number>(1);
-  const { getTime, getString } = dateUtils();
 
   const { data, isPending, isError, isFetching, refetch } = useQueryApi<
     IDataResponse<IAccessLogAll[]>
@@ -67,12 +101,12 @@ export default function ManageAccessLog() {
           </Text>
         ) : (
           <Table.ScrollArea width="100%" maxW="100%">
-            <Table.Root stickyHeader colorPalette="cyan" size="sm" minW="650px">
+            <Table.Root stickyHeader colorPalette="cyan" size="sm" minW="800px">
               <Table.Header>
                 <Table.Row bg="bg.muted">
                   <Table.ColumnHeader>개인정보취급자</Table.ColumnHeader>
                   <Table.ColumnHeader>접속일시</Table.ColumnHeader>
-                  <Table.ColumnHeader>접속지 IP</Table.ColumnHeader>
+                  <Table.ColumnHeader>IP</Table.ColumnHeader>
                   <Table.ColumnHeader>정보주체</Table.ColumnHeader>
                   <Table.ColumnHeader>수행업무</Table.ColumnHeader>
                 </Table.Row>
@@ -80,21 +114,19 @@ export default function ManageAccessLog() {
               <Table.Body>
                 {data.data.map(log => (
                   <Table.Row key={log.id}>
-                    <Table.Cell>
-                      {log.admin?.nameKr ?? `ID ${log.adminId}`}
+                    <Table.Cell whiteSpace="nowrap">
+                      {formatUser(log.admin, log.adminId)}
                     </Table.Cell>
                     <Table.Cell whiteSpace="nowrap">
-                      {getString(getTime(new Date(log.accessedAt)))}
+                      {formatDateTime(log.accessedAt)}
                     </Table.Cell>
                     <Table.Cell>{log.ipAddress}</Table.Cell>
                     <Table.Cell>
-                      {log.targetUser?.nameKr ??
-                        (log.targetUserId === null
-                          ? "대상 미기록"
-                          : `ID ${log.targetUserId}`)}
+                      {formatUser(log.targetUser, log.targetUserId) ??
+                        formatPath(log.path)}
                     </Table.Cell>
-                    <Table.Cell>
-                      {log.method === "GET" ? "조회" : log.method}
+                    <Table.Cell whiteSpace="nowrap">
+                      {METHOD_LABEL[log.method] ?? log.method}
                     </Table.Cell>
                   </Table.Row>
                 ))}
