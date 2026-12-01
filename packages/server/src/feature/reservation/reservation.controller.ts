@@ -28,6 +28,7 @@ import { IUser } from '@scspace-depot/types/user';
 import { SpacePublicService } from '../space/space.public.service';
 import { ReservationPublicService } from './reservation.public.service';
 import { AuthGuard } from '@nestjs/passport';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 
 @Controller('reservation')
 export class ReservationController {
@@ -86,6 +87,7 @@ export class ReservationController {
     return await this.reservationService.getWorkNeeds();
   }
 
+  @LogAccess()
   @UseGuards(ManagerGuard)
   @Get()
   async getReservationList(
@@ -118,6 +120,7 @@ export class ReservationController {
   //   return await this.reservationService.getManageReservation();
   // }
 
+  @LogAccess()
   @UseGuards(ManagerGuard)
   @Get('office-hours')
   async getOfficeHoursReservation(
@@ -150,6 +153,7 @@ export class ReservationController {
   }
 
   // AuthGuard - user
+  @LogAccess()
   @UseGuards(MemberGuardWithReservation)
   @Put()
   async updateReservation(
@@ -167,6 +171,7 @@ export class ReservationController {
     return await this.reservationService.assignWorker(updateWorker);
   }
 
+  @LogAccess()
   @UseGuards(AdminGuard)
   @Delete('all')
   async deleteAllReservation(): Promise<ISuccessResponse> {
@@ -183,6 +188,7 @@ export class ReservationController {
   }
 
   // AuthGuard - user
+  @LogAccess()
   @UseGuards(MemberGuardWithReservation)
   @Delete(':id')
   // 1인 경우를 고려하기 위해 추가

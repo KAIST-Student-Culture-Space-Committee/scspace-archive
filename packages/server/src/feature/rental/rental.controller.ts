@@ -34,6 +34,7 @@ import { UserUtils } from '@scspace-depot/utils/user.utils';
 import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { publicStorage } from '@scspace-server/tools/file/file.storage';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 
 type AuthenticatedRequest = Request & { user: IUser };
 
@@ -63,6 +64,7 @@ export class RentalController {
     // NOTE : 4, 6의 경우 OnlyIndividual (Optional): 0 또는 1로 받음. 기본은 FALSE로, 개인이 속한 조직 렌탈까지 다 보임. 만약 1을 넣어서 검색한다면, 개인 렌탈만 보임 - 체크박스 형태로 하는걸 염두함
 
     // 대여 생성
+    @LogAccess({ target: (req) => req.body?.userId })
     @Post()
     @UseGuards(ManagerGuard)
     async createRental(
@@ -77,6 +79,7 @@ export class RentalController {
     }
 
     // 모든 대여 목록 조회 (관리자용)
+    @LogAccess()
     @Get()
     @UseGuards(ManagerGuard)
     async getRentalList(
@@ -105,6 +108,7 @@ export class RentalController {
     }
 
     // 사용자별 대여 목록 조회
+    @LogAccess({ target: (req) => req.params.userId })
     @Get('user/:userId')
     @UseGuards(AuthGuard('jwt'))
     async getUserRentals(
@@ -157,6 +161,7 @@ export class RentalController {
     }
 
     // 연체된 대여 목록 조회
+    @LogAccess()
     @Get('overdue/list')
     @UseGuards(ManagerGuard)
     async getOverdueRentals(): Promise<IRentalAll[]> {
@@ -164,6 +169,7 @@ export class RentalController {
     }
 
     // 대여 반납
+    @LogAccess()
     @Put(':id/return')
     @UseGuards(ManagerGuard)
     async returnRental(
@@ -174,6 +180,7 @@ export class RentalController {
         return await this.rentalService.returnRental(id, worker.id);
     }
 
+    @LogAccess()
     @Put(':id/confirm')
     @UseGuards(ManagerGuard)
     async confirmReturn(
@@ -182,6 +189,7 @@ export class RentalController {
         return await this.rentalService.confirmReturn(id);
     }
 
+    @LogAccess()
     @Put(':id')
     @UseGuards(ManagerGuard)
     async updateRental(
@@ -192,6 +200,7 @@ export class RentalController {
     }
 
     // 대여 삭제
+    @LogAccess()
     @Delete(':id')
     @UseGuards(AdminGuard)
     async deleteRental(

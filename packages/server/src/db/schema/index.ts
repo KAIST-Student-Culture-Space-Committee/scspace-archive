@@ -15,6 +15,7 @@ import { Rule } from './rule';
 import { Space } from './space';
 import { User } from './user';
 import { MatchInfo, MatchPrediction, MatchAd, MatchPrize } from './match';
+import { AccessLog } from './accessLog';
 
 // 스키마에 정의된 모든 테이블을 모아 내보냅니다.
 const schema = {
@@ -39,6 +40,7 @@ const schema = {
   MatchPrediction,
   MatchAd,
   MatchPrize,
+  AccessLog,
 };
 
 export {
@@ -65,4 +67,5 @@ export {
   MatchPrediction,
   MatchAd,
   MatchPrize,
+  AccessLog,
 };

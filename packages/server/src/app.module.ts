@@ -18,6 +18,7 @@ import { FileModule } from './tools/file/file.module';
 import { PasspinModule } from "./feature/passpin/passpin.module";
 import { PenaltyModule } from './feature/penalty/penalty.module';
 import { MatchModule } from './feature/match/match.module';
+import { AccessLogModule } from './feature/accessLog/accessLog.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { MatchModule } from './feature/match/match.module';
     PasspinModule,
     PenaltyModule,
     MatchModule,
+    AccessLogModule,
   ],
   controllers: [AppController],
   providers: [AppService],

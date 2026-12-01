@@ -26,6 +26,7 @@ import { IMatchInfoUpdate } from '@scspace-depot/types/match';
 import { FileService } from '@scspace-server/tools/file/file.service';
 import { MatchLogoFiles, allLogoFilenames, logoFilenames } from './match.logo';
 import { MatchLogoInterceptor } from './match.logo.interceptor';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 
 type AuthenticatedRequest = Request & { user: IUser };
 type ScoreField = keyof IMatchPredictionUpdate;
@@ -274,12 +275,14 @@ export class MatchController {
         return { status: 'success', data };
     }
 
+    @LogAccess()
     @Get('predictions/admin')
     @UseGuards(AdminGuard)
     async getAdminPredictions() {
         return { status: 'success', data: await this.matchRepo.fetchAllPredictions() };
     }
 
+    @LogAccess()
     @Get('predictions')
     @UseGuards(AdminGuard)
     async getAllPredictions() {

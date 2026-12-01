@@ -25,6 +25,7 @@ import {
 } from '@scspace-depot/types/penalty';
 import { PenaltyTargetEnum } from '@scspace-depot/enums/penalty.enum';
 import { PenaltyService } from './penalty.service';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 
 function assertValidTargetType(value: number): PenaltyTargetEnum {
     if (value !== PenaltyTargetEnum.USER && value !== PenaltyTargetEnum.ORGANIZATION) {
@@ -37,6 +38,7 @@ function assertValidTargetType(value: number): PenaltyTargetEnum {
 export class PenaltyController {
     constructor(private readonly penaltyService: PenaltyService) { }
 
+    @LogAccess()
     @Get('targets')
     @UseGuards(ManagerGuard)
     async getTargets(
@@ -45,6 +47,9 @@ export class PenaltyController {
         return this.penaltyService.getTargets(assertValidTargetType(targetType));
     }
 
+    @LogAccess({
+        target: (req) => (Number(req.query.targetType) === PenaltyTargetEnum.USER ? req.query.targetId : null),
+    })
     @Get('detail')
     @UseGuards(ManagerGuard)
     async getDetail(
@@ -63,6 +68,9 @@ export class PenaltyController {
         return this.penaltyService.getMine(req.user as IUser);
     }
 
+    @LogAccess({
+        target: (req) => (Number(req.body?.targetType) === PenaltyTargetEnum.USER ? req.body?.targetId : null),
+    })
     @Post()
     @UseGuards(ManagerGuard)
     async impose(
@@ -72,6 +80,7 @@ export class PenaltyController {
         return this.penaltyService.impose(body, req.user as IUser);
     }
 
+    @LogAccess()
     @Delete(':id')
     @UseGuards(ManagerGuard)
     async remove(@Param('id', ParseIntPipe) id: number): Promise<ISuccessResponse> {

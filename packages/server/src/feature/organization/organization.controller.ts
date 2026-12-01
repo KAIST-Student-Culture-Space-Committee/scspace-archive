@@ -7,6 +7,7 @@ import { OrganizationPublicService } from './organization.public.service';
 import { ManagerGuard, UserGuard, MemberGuard, DelegatorGuard } from '../auth/jwt/jwt.guard';
 import { AuthGuard } from '@nestjs/passport';
 import { OrganizationStatusEnum } from '@scspace-depot/enums/organization.enum';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 
 @Controller('organization')
 export class OrganizationController {
@@ -15,6 +16,7 @@ export class OrganizationController {
     private readonly organizationPublicService: OrganizationPublicService,
   ) { }
 
+  @LogAccess()
   @UseGuards(ManagerGuard)
   @Get()
   async getOrganizations(): Promise<IOrganizationDelegator[]> {
@@ -26,6 +28,7 @@ export class OrganizationController {
     return await this.organizationPublicService.fetchVerified();
   }
 
+  @LogAccess({ target: (req) => req.params.id })
   @UseGuards(UserGuard)
   @Get('user/:id')
   async getOrganizationsByUserId(
@@ -35,6 +38,7 @@ export class OrganizationController {
     return result.filter(org => org.id !== 1);
   }
 
+  @LogAccess()
   @UseGuards(MemberGuard)
   @Get(':id')
   async getOrganizationById(

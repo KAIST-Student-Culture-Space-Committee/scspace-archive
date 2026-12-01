@@ -5,6 +5,7 @@ import { ISuccessResponse } from '@scspace-depot/types/common';
 import { UserPublicService } from './user.public.service';
 import { AdminGuard, ManagerGuard } from '../auth/jwt/jwt.guard';
 import { AuthGuard } from '@nestjs/passport';
+import { LogAccess } from '../accessLog/accessLog.decorator';
 @Controller('user')
 export class UserController {
   constructor(
@@ -12,6 +13,7 @@ export class UserController {
     private readonly userPublicService: UserPublicService,
   ) { }
 
+  @LogAccess()
   @UseGuards(AdminGuard)
   @Get('all')
   async getUsers(
@@ -34,6 +36,7 @@ export class UserController {
     return user;
   }
 
+  @LogAccess()
   @UseGuards(ManagerGuard)
   @Get('search')
   async searchUsers(
@@ -59,6 +62,7 @@ export class UserController {
   }
 
   //HOOK: useUserInfo
+  @LogAccess({ target: (req) => req.params.id })
   @UseGuards(ManagerGuard)
   @Get(':id')
   async getUserById(
@@ -71,6 +75,7 @@ export class UserController {
     return user;
   }
 
+  @LogAccess()
   @UseGuards(ManagerGuard)
   @Post()
   async postUser(
@@ -79,6 +84,7 @@ export class UserController {
     return await this.userService.insert(body);
   }
 
+  @LogAccess({ target: (req) => req.params.id })
   @UseGuards(AdminGuard)
   @Patch(':id')
   async patchUserType(
@@ -89,6 +95,7 @@ export class UserController {
   }
 
   //HOOK: useUserInfo
+  @LogAccess({ target: (req) => req.params.id })
   @UseGuards(ManagerGuard)
   @Delete(':id')
   async deleteUser(
