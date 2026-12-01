@@ -22,7 +22,7 @@ export default function ManageAccessLog() {
   const [page, setPage] = useState<number>(1);
   const { getTime, getString } = dateUtils();
 
-  const { data, isPending, isError, isFetching, refetch } = useQueryAPI<
+  const { data, isPending, isError, isFetching, refetch } = useQueryApi<
     IDataResponse<IAccessLogAll[]>
   >(
     "/access-log",
@@ -78,7 +78,7 @@ export default function ManageAccessLog() {
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {data.data.map((log) => (
+                {data.data.map(log => (
                   <Table.Row key={log.id}>
                     <Table.Cell>
                       {log.admin?.nameKr ?? `ID ${log.adminId}`}
